@@ -1,0 +1,920 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI聊天助手</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            color: #000;
+        }
+
+        @font-face {
+            font-family: 'oldwkv';
+            src: url('https://image.uglycat.cc/oldwkv.ttf') format('truetype');
+            font-weight: normal;
+            font-style: normal;
+            font-display: swap;
+        }
+        * {
+            font-family: 'oldwkv', sans-serif !important;
+        }
+
+        /* 仅强制两个弹窗文字黑色，其他完全不动 */
+        #appSettingPage *, .beautify-box * {
+            color: #000 !important;
+        }
+
+        html, body {
+            overflow: hidden;
+            height: 100%;
+        }
+        body {
+            background: #fff;
+            background-size: cover !important;
+            background-position: center !important;
+            background-repeat: no-repeat !important;
+            background-attachment: fixed !important;
+            padding-bottom: 100px;
+        }
+
+        .page-slider {
+            width: 100%;
+            height: 100%;
+            display: flex;
+            transition: transform 0.4s ease;
+        }
+        .page {
+            min-width: 100%;
+            height: 100%;
+            padding: 15px;
+            overflow-y: auto;
+            -webkit-overflow-scrolling: touch;
+            padding-bottom: 20px;
+            background: transparent;
+        }
+
+        .effect {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 9998;
+            display: none;
+        }
+        .snow-flake {
+            position: absolute;
+            background: #fff;
+            border-radius: 50%;
+            animation: fall-snow linear infinite;
+        }
+        @keyframes fall-snow {
+            0% { transform: translateY(-10px); opacity: 0; }
+            10% { opacity: 1; }
+            100% { transform: translateY(100vh); opacity: 0; }
+        }
+        .petal {
+            position: absolute;
+            background: #fff;
+            border-radius: 100% 0 100% 70%;
+            transform: rotate(45deg);
+            animation: fall-petal linear infinite;
+        }
+        @keyframes fall-petal {
+            0% { transform: translateY(-10px) rotate(45deg); opacity: 0; }
+            10% { opacity: 1; }
+            100% { transform: translateY(100vh) rotate(270deg); opacity: 0; }
+        }
+
+        .profile-card {
+            width: 90%;
+            max-width: 320px;
+            margin: 20px auto 25px;
+            padding: 20px 15px;
+            border-radius: 20px;
+            background: #ffffff;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 12px;
+            position: relative;
+            overflow: hidden;
+            border: 1px solid #eee;
+        }
+        .profile-bg {
+            position: absolute;
+            top:0;left:0;right:0;bottom:0;
+            background-size: cover;
+            background-position: center;
+            opacity: 1;
+            z-index: 0;
+        }
+        .profile-card > *:not(.profile-bg) {
+            z-index: 1;
+        }
+        .avatar {
+            width: 90px;
+            height: 90px;
+            border-radius: 50%;
+            background: #ffffff;
+            cursor: pointer;
+            overflow: hidden;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border: 1px solid #eee;
+        }
+        .avatar img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+        .nickname-input, .bio-input {
+            border: none;
+            background: transparent;
+            text-align: center;
+            outline: none;
+        }
+        .nickname-input {
+            width: 65%;
+            font-size: 17px;
+            font-weight: 500;
+        }
+        .bio-input {
+            width: 85%;
+            font-size: 13px;
+        }
+        .app-grid {
+            display: grid;
+            grid-template-columns: repeat(4,1fr);
+            gap: 12px;
+            width: 90%;
+            max-width: 380px;
+            margin: 0 auto 20px;
+        }
+        .app-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 6px;
+        }
+        .app-icon-box {
+            width: 80%;
+            aspect-ratio: 1;
+            border-radius: 12px;
+            background: #ffffff;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 20px;
+            overflow: hidden;
+            margin: 0 auto;
+            border: 1px solid #eee;
+        }
+        .app-icon-box img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+        .app-label {
+            font-size: 12px !important;
+            text-align: center;
+        }
+
+        .banner {
+            width: 90%;
+            max-width: 380px;
+            height: 50px;
+            border-radius: 18px;
+            margin: 0 auto 15px;
+            background: #ffffff;
+            overflow: hidden;
+            cursor: pointer;
+            border: 1px solid #eee;
+        }
+        .banner img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+        .divider {
+            width: 90%;
+            max-width: 380px;
+            height: 1px;
+            background: rgba(0,0,0,0.1);
+            margin: 0 auto 15px;
+        }
+        .bottom-section {
+            width: 90%;
+            max-width: 380px;
+            margin: 0 auto;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+        .small-icons {
+            display: flex;
+            gap: 10px;
+        }
+        .small-icon {
+            width: 55px;
+            height: 55px;
+            border-radius: 50%;
+            background: #ffffff;
+            overflow: hidden;
+            cursor: pointer;
+            border: 1px solid #eee;
+        }
+        .small-icon img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+        .side-apps {
+            display: flex;
+            gap: 12px;
+            margin-left: auto;
+        }
+        .side-app-item {
+            width: 55px;
+            height: 55px;
+            border-radius: 12px;
+            background: #ffffff;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+            border: 1px solid #eee;
+        }
+        .side-app-item img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .player {
+            width: 90%;
+            max-width: 380px;
+            height: 100px;
+            border-radius: 18px;
+            margin: 20px auto 20px;
+            padding: 15px;
+            background: #ffffff;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            border: 1px solid #eee;
+        }
+        .player-cover {
+            width: 55px;
+            height: 55px;
+            border-radius: 10px;
+            background: #f8f8f8;
+        }
+        .player-info { flex:1; }
+        .player-title { font-size:15px;font-weight:500;margin-bottom:4px; }
+        .player-artist { font-size:12px;opacity:0.8; }
+        .player-controls { display:flex;gap:12px; }
+        .control-btn {
+            width:28px;height:28px;border-radius:50%;
+            background:#f2f2f7;
+            display:flex;align-items:center;justify-content:center;
+        }
+
+        .bottom-nav {
+            position: fixed;
+            left: 50%;
+            transform: translateX(-50%);
+            bottom: 20px;
+            width: calc(100% - 40px);
+            height: 80px;
+            background: #ffffff;
+            box-shadow: 0 3px 15px rgba(0,0,0,0.08);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 35px;
+            z-index: 999;
+            padding: 0 20px;
+            border-radius: 24px;
+            border: 1px solid #eee;
+        }
+        .nav-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 5px;
+            cursor: pointer;
+        }
+        .nav-icon {
+            width: 48px;
+            height: 48px;
+            border-radius: 14px;
+            background: #ffffff;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 20px;
+            overflow: hidden;
+            border: 1px solid #eee;
+        }
+        .nav-icon img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+        .nav-label {
+            font-size: 12px;
+            text-align: center;
+        }
+
+        .float-ball {
+            position:fixed;right:15px;bottom:120px;
+            width:50px;height:50px;border-radius:50%;
+            background:#ffffff;color:#000;
+            display:flex;align-items:center;justify-content:center;
+            font-size:22px;
+            box-shadow:0 0 10px rgba(0,0,0,0.2);
+            z-index:9999;
+            overflow: hidden;
+        }
+        .float-ball img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+        .float-menu {
+            position:fixed;right:15px;bottom:180px;
+            width:180px;background:#fff;border-radius:12px;
+            padding:10px;box-shadow:0 0 10px rgba(0,0,0,0.1);
+            z-index:9999;display:none;
+        }
+        .float-menu-item {
+            padding:8px 10px;font-size:14px;cursor:pointer;border-radius:6px;
+        }
+        .float-menu-item:hover { background:#f2f2f7; }
+
+        .beautify-modal {
+            position:fixed;top:0;left:0;width:100%;height:100%;
+            background:rgba(0,0,0,0.5);display:none;align-items:center;justify-content:center;z-index:999;
+        }
+        .beautify-box {
+            background:#fff;width:90%;max-width:380px;
+            border-radius:20px;padding:20px;max-height:80vh;overflow-y:auto;
+        }
+        .beautify-title { font-size:18px;font-weight:bold;margin-bottom:15px;text-align:center; }
+        .beautify-item { margin-bottom:18px; }
+        .beautify-label { font-size:14px;margin-bottom:6px;display:block; }
+        .beautify-btn {
+            padding:6px 4px;
+            border-radius:8px;border:none;
+            background:#f2f2f7;font-size:13px;cursor:pointer;
+            flex:1;
+        }
+        .color-row {
+            display: flex;
+            gap: 6px;
+            margin-top:6px;
+            flex-wrap:wrap;
+        }
+        .beautify-input {
+            width:100%;padding:8px 10px;border-radius:8px;
+            border:1px solid #ddd;margin-top:6px;font-size:13px;
+        }
+        input[type="color"] {
+            width:100%;height:40px;border-radius:8px;border:none;cursor:pointer;
+        }
+        .close-beautify {
+            width:100%;padding:10px;border-radius:12px;border:none;
+            background:#007aff;color:#fff;margin-top:10px;font-size:15px;
+        }
+
+        .app-setting-page {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: #ffffff;
+            z-index: 9999;
+            overflow-y: auto;
+            padding: 30px 20px 80px;
+            display: none;
+        }
+        .setting-page-title {
+            font-size: 22px;
+            font-weight: bold;
+            text-align: center;
+            margin-bottom: 30px;
+        }
+        .close-setting-page {
+            position: fixed;
+            bottom: 30px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 80%;
+            max-width: 350px;
+            padding: 14px;
+            border-radius: 14px;
+            background: #007aff;
+            color: #fff;
+            font-size: 16px;
+            border: none;
+            font-weight: 500;
+        }
+        .settings-item { margin-bottom:22px; }
+        .settings-label { font-size:15px;margin-bottom:8px;display:block;font-weight:500; }
+        .settings-input, .settings-select {
+            width:100%;padding:12px;border-radius:10px;border:1px solid #ddd;font-size:15px;
+        }
+        .row { display:flex;gap:10px; margin-bottom:10px; }
+        .btn {
+            padding:12px;border-radius:10px;border:none;background:#007aff;
+            color:#fff;font-size:15px;cursor:pointer;flex:1;
+        }
+        .btn-gray { background:#f2f2f7;color:#000; }
+        .tip { font-size:12px;color:#666;margin-top:6px; }
+    </style>
+</head>
+<body>
+
+<input type="file" id="bgFile" style="display:none;" accept="image/*">
+<input type="file" id="fileImg" style="display:none" accept="image/*">
+<input type="file" id="fileImport" style="display:none" accept=".json">
+
+<div class="app-setting-page" id="appSettingPage">
+    <div class="setting-page-title">AI 设置中心</div>
+    <div class="settings-item">
+        <div class="settings-label">使用预设</div>
+        <select class="settings-select" id="presetSelect" onchange="loadPreset(this.value)">
+            <option value="1">预设 1</option><option value="2">预设 2</option><option value="3">预设 3</option>
+            <option value="4">预设 4</option><option value="5">预设 5</option>
+        </select>
+    </div>
+    <div class="settings-item">
+        <div class="settings-label">预设名称</div>
+        <input type="text" id="presetName" class="settings-input" placeholder="如：本地模型">
+    </div>
+    <div class="settings-item">
+        <div class="settings-label">API 地址（v1/models 兼容）</div>
+        <input type="text" id="apiBase" class="settings-input" placeholder="http://localhost:11434/v1">
+    </div>
+    <div class="settings-item">
+        <div class="settings-label">API Key</div>
+        <input type="text" id="apiKey" class="settings-input" placeholder="留空可不填">
+    </div>
+    <div class="row">
+        <button class="btn" onclick="fetchModelsReal()">拉取模型</button>
+        <button class="btn btn-gray" onclick="savePreset()">保存当前预设</button>
+    </div>
+    <div class="tip" id="modelTip">请输入API地址后拉取模型</div>
+    <div class="settings-item">
+        <div class="settings-label">选择模型</div>
+        <select class="settings-select" id="modelSelect"></select>
+    </div>
+    <div class="settings-item">
+        <div class="settings-label">温度 0.1 ~ 2.0</div>
+        <input type="range" min="0.1" max="2" step="0.1" value="1.0" id="tempSlider"
+            oninput="document.getElementById('tempShow').innerText=this.value">
+        <div class="tip">当前：<span id="tempShow">1.0</span></div>
+        <div class="tip">越低越稳人设，越高越发散</div>
+    </div>
+    <div class="row">
+        <button class="btn btn-gray" onclick="toggleFloat()">悬浮球</button>
+        <button class="btn btn-gray" onclick="exportConfig()">导出配置</button>
+        <button class="btn btn-gray" onclick="importConfig()">导入配置</button>
+    </div>
+    <button class="close-setting-page" onclick="closeAppSettingPage()">关闭返回主页</button>
+</div>
+
+<div class="effect" id="effectSnow"></div>
+<div class="effect" id="effectPetal"></div>
+
+<div class="page-slider" id="pageSlider">
+    <div class="page" id="page1">
+        <div class="profile-card">
+            <div class="profile-bg" id="profileBg"></div>
+            <div class="avatar" onclick="pickAvatar()">
+                <img id="avatarImg" src="">
+            </div>
+            <input type="text" class="nickname-input" id="nickName" value="AI聊天助手">
+            <input type="text" class="bio-input" id="signTxt" value="智能陪伴，快乐聊天">
+        </div>
+
+        <div class="app-grid">
+            <div class="app-item">
+                <div class="app-icon-box" id="app1">💬</div>
+                <span class="app-label">聊天</span>
+            </div>
+            <div class="app-item">
+                <div class="app-icon-box" id="app2">📰</div>
+                <span class="app-label">论坛</span>
+            </div>
+            <div class="app-item">
+                <div class="app-icon-box" id="app3">🛒</div>
+                <span class="app-label">商城</span>
+            </div>
+            <div class="app-item">
+                <div class="app-icon-box" id="app4">🎵</div>
+                <span class="app-label">音乐</span>
+            </div>
+        </div>
+
+        <div class="banner" onclick="pickBanner()">
+            <img id="bannerImg" src="">
+        </div>
+        <div class="divider" id="dividerLine"></div>
+
+        <div class="bottom-section">
+            <div class="small-icons">
+                <div class="small-icon" onclick="pickSmall1()"><img id="small1" src=""></div>
+                <div class="small-icon" onclick="pickSmall2()"><img id="small2" src=""></div>
+            </div>
+            <div class="side-apps">
+                <div class="side-app-item" id="sideSetting">⚙️</div>
+                <div class="side-app-item" id="sideBeautify">🎨</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="page" id="page2">
+        <div class="player">
+            <div class="player-cover"></div>
+            <div class="player-info">
+                <div class="player-title">正在播放</div>
+                <div class="player-artist">未知艺术家</div>
+            </div>
+            <div class="player-controls">
+                <div class="control-btn">⏮</div><div class="control-btn">▶</div><div class="control-btn">⏭</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="bottom-nav" id="bottomNavBg">
+    <div class="nav-item">
+        <div class="nav-icon" id="navMsg">✉️</div>
+        <div class="nav-label">短信</div>
+    </div>
+    <div class="nav-item">
+        <div class="nav-icon" id="navBrowser">🌐</div>
+        <div class="nav-label">浏览器</div>
+    </div>
+    <div class="nav-item">
+        <div class="nav-icon" id="navPhone">📞</div>
+        <div class="nav-label">电话</div>
+    </div>
+</div>
+
+<div class="float-ball" id="floatBall">⚙️</div>
+<div class="float-menu" id="floatMenu">
+    <div class="float-menu-item" onclick="usePreset(1)">预设 1</div>
+    <div class="float-menu-item" onclick="usePreset(2)">预设 2</div>
+    <div class="float-menu-item" onclick="usePreset(3)">预设 3</div>
+    <div class="float-menu-item" onclick="usePreset(4)">预设 4</div>
+    <div class="float-menu-item" onclick="usePreset(5)">预设 5</div>
+    <div style="height:1px;background:#eee;margin:6px 0"></div>
+    <div class="float-menu-item" onclick="exportConfig()">导出配置</div>
+    <div class="float-menu-item" onclick="importConfig()">导入配置</div>
+</div>
+
+<div class="beautify-modal" id="beautifyModal">
+    <div class="beautify-box">
+        <div class="beautify-title">美化设置</div>
+        <div class="beautify-item">
+            <div class="beautify-label">主页面特效</div>
+            <button class="beautify-btn" onclick="setEffect('snow')">❄️ 雪花效果</button>
+            <button class="beautify-btn" onclick="setEffect('petal')">🌸 花瓣效果</button>
+            <button class="beautify-btn" onclick="setEffect('none')">🚫 关闭特效</button>
+        </div>
+        <div class="beautify-item">
+            <div class="beautify-label">雪花/花瓣颜色</div>
+            <div class="color-row">
+                <button class="beautify-btn" onclick="setEffectColor('#ffffff')">白色</button>
+                <button class="beautify-btn" onclick="setEffectColor('#8B0000')">深红</button>
+                <button class="beautify-btn" onclick="setEffectColor('#003366')">深蓝</button>
+            </div>
+            <div class="color-row">
+                <button class="beautify-btn" onclick="setEffectColor('#1A1A1A')">深黑</button>
+                <button class="beautify-btn" onclick="setEffectColor('#6A0DAD')">深紫</button>
+                <button class="beautify-btn" onclick="setEffectColor('#FFC0CB')">浅粉</button>
+            </div>
+            <div class="color-row">
+                <button class="beautify-btn" onclick="setEffectColor('#FF9E9E')">浅红</button>
+                <button class="beautify-btn" onclick="setEffectColor('#9ECFFF')">浅蓝</button>
+                <button class="beautify-btn" onclick="setEffectColor('#E5E5E5')">浅灰</button>
+                <button class="beautify-btn" onclick="setEffectColor('#FFEE99')">浅黄</button>
+            </div>
+        </div>
+        <div class="beautify-item">
+            <div class="beautify-label">主页面壁纸</div>
+            <button class="beautify-btn" onclick="changeMainBg()" style="width:100%;padding:8px;">本地上传</button>
+        </div>
+        <div class="beautify-item">
+            <div class="beautify-label">顶部卡片背景</div>
+            <button class="beautify-btn" onclick="pickProfileBg()" style="width:100%;padding:8px;">本地上传</button>
+        </div>
+        <div class="beautify-item">
+            <div class="beautify-label">底部导航横幅背景</div>
+            <button class="beautify-btn" onclick="pickBottomNavBg()" style="width:100%;padding:8px;">本地上传</button>
+        </div>
+        <div class="beautify-item">
+            <div class="beautify-label">悬浮窗图标</div>
+            <button class="beautify-btn" onclick="pickFloatIcon()">本地上传图标</button>
+            <button class="beautify-btn" onclick="pickFloatIconByUrl()">URL链接设置</button>
+            <button class="beautify-btn" onclick="resetFloatIcon()" style="width:100%;margin-top:6px;background:#ff3b30;color:#fff;">重置悬浮图标</button>
+        </div>
+        <div class="beautify-item">
+            <div class="beautify-label">全局字体</div>
+            <input type="text" id="setFont" class="beautify-input" placeholder="例如 Microsoft YaHei">
+            <button class="beautify-btn" style="margin-top:6px;width:100%;padding:8px;" onclick="applyFont()">应用字体</button>
+        </div>
+        <div class="beautify-item">
+            <div class="beautify-label">全局文字颜色</div>
+            <input type="color" id="colorText" onchange="applyColor(this.value)">
+        </div>
+        <div class="beautify-item">
+            <div class="beautify-label">分割线颜色</div>
+            <input type="color" id="colorDivider" onchange="applyDivider(this.value)">
+        </div>
+        <div class="beautify-item" style="border-top:1px solid #eee;padding-top:16px;">
+            <div class="beautify-label">图标更换</div>
+            <button class="beautify-btn" onclick="pickNavMsg()">更换短信图标</button>
+            <button class="beautify-btn" onclick="pickNavBrowser()">更换浏览器图标</button>
+            <button class="beautify-btn" onclick="pickNavPhone()">更换电话图标</button>
+            <button class="beautify-btn" onclick="pickApp1()">更换聊天图标</button>
+            <button class="beautify-btn" onclick="pickApp2()">更换论坛图标</button>
+            <button class="beautify-btn" onclick="pickApp3()">更换商城图标</button>
+            <button class="beautify-btn" onclick="pickApp4()">更换音乐图标</button>
+            <button class="beautify-btn" onclick="pickSideSetting()">更换设置图标</button>
+            <button class="beautify-btn" onclick="pickSideBeautify()">更换美化图标</button>
+            <button class="beautify-btn" style="width:100%;margin-top:10px;background:#ff3b30;color:#fff;" onclick="resetAllIcons()">🔄 恢复所有图标默认</button>
+        </div>
+        <button class="close-beautify" onclick="closeBeautify()">关闭</button>
+    </div>
+</div>
+
+<script>
+function saveStorage(){
+    localStorage.setItem("ai_ui_config",JSON.stringify(cfg));
+}
+function loadStorage(){
+    let d=localStorage.getItem("ai_ui_config");
+    if(d)cfg=JSON.parse(d);
+}
+
+function toBase64(file, callback) {
+    const reader = new FileReader();
+    reader.onload = e => callback(e.target.result);
+    reader.readAsDataURL(file);
+}
+
+function pick(onSelect) {
+    const fileInput = document.getElementById('fileImg');
+    fileInput.onchange = function(e) {
+        const file = e.target.files[0];
+        if (!file) return;
+        toBase64(file, base64 => {
+            onSelect(base64);
+            fileInput.value = '';
+            saveStorage();
+        });
+    };
+    fileInput.click();
+}
+
+function openAppSettingPage(){document.getElementById('appSettingPage').style.display='block'}
+function closeAppSettingPage(){document.getElementById('appSettingPage').style.display='none'}
+
+function changeMainBg(){
+    const inp = document.getElementById('bgFile');
+    inp.onchange = e=>{
+        const file=e.target.files[0];if(!file)return;
+        toBase64(file,base64=>{
+            document.body.style.background=`url(${base64}) center/cover fixed no-repeat`;
+            cfg.ui.bg=base64;saveStorage();
+        })
+    };inp.click()
+}
+
+let currentPage=0;const slider=document.getElementById('pageSlider');
+document.addEventListener('touchstart',e=>{startX=e.touches[0].clientX});
+document.addEventListener('touchend',e=>{
+    const diff=e.changedtouches?e.changedtouches[0].clientX-startX:e.changedTouches[0].clientX-startX;
+    if(Math.abs(diff)>50){currentPage=diff>0?1:0;slider.style.transform=`translateX(-${currentPage*100}%)`}}
+);
+
+let effectColor="#fff";
+function createSnow(){
+    const box=document.getElementById('effectSnow');box.innerHTML='';
+    for(let i=0;i<300;i++){
+        let s=document.createElement('div');s.className='snow-flake';
+        s.style.background=effectColor;
+        let size=Math.random()*1+1;s.style.width=size+'px';s.style.height=size+'px';
+        s.style.left=Math.random()*100+'%';
+        s.style.animationDuration=Math.random()*6+5+'s';
+        box.appendChild(s);
+    }
+}
+function createPetals(){
+    const box=document.getElementById('effectPetal');box.innerHTML='';
+    for(let i=0;i<25;i++){
+        let p=document.createElement('div');p.className='petal';
+        p.style.background=effectColor;
+        let size=Math.random()*4+6;p.style.width=size+'px';p.style.height=size*1.1+'px';
+        p.style.left=Math.random()*100+'%';
+        p.style.animationDuration=Math.random()*2+4+'s';
+        box.appendChild(p);
+    }
+}
+function setEffectColor(c){effectColor=c;createSnow();createPetals();saveStorage()}
+function setEffect(t){
+    document.getElementById('effectSnow').style.display=t=='snow'?'block':'none';
+    document.getElementById('effectPetal').style.display=t=='petal'?'block':'none';
+    saveStorage()
+}
+
+let cfg={
+    presets:[
+        {name:"预设1",base:"",key:"",model:"",temp:1},
+        {name:"预设2",base:"",key:"",model:"",temp:1},
+        {name:"预设3",base:"",key:"",model:"",temp:1},
+        {name:"预设4",base:"",key:"",model:"",temp:1},
+        {name:"预设5",base:"",key:"",model:"",temp:1}
+    ],
+    current:0,float:true,nick:"AI聊天助手",sign:"智能陪伴，快乐聊天",
+    ui:{
+        bg:"",avatar:"",banner:"",small1:"",small2:"",profile:"",bottomNav:"",
+        font:"",color:"#000",divider:"rgba(0,0,0,0.1)",
+        navMsg:"",navBrowser:"",navPhone:"",app1:"",app2:"",app3:"",app4:"",
+        sideSetting:"",sideBeautify:"",floatIcon:""
+    }
+};
+
+function pickAvatar(){
+    pick(url=>{
+        document.getElementById('avatarImg').src=url;
+        cfg.ui.avatar=url;saveStorage()
+    })
+}
+function pickBanner(){
+    pick(url=>{
+        document.getElementById('bannerImg').src=url;
+        cfg.ui.banner=url;saveStorage()
+    })
+}
+function pickSmall1(){pick(url=>{document.getElementById('small1').src=url;cfg.ui.small1=url;saveStorage()})}
+function pickSmall2(){pick(url=>{document.getElementById('small2').src=url;cfg.ui.small2=url;saveStorage()})}
+function pickProfileBg(){pick(url=>{document.getElementById('profileBg').style.background=`url(${url}) center/cover`;cfg.ui.profile=url;saveStorage()})}
+function pickBottomNavBg(){pick(url=>{document.getElementById('bottomNavBg').style.background=`url(${url}) center/cover`;cfg.ui.bottomNav=url;saveStorage()})}
+
+function pickNavMsg(){pick(url=>{document.getElementById('navMsg').innerHTML=`<img src="${url}">`;cfg.ui.navMsg=url;saveStorage()})}
+function pickNavBrowser(){pick(url=>{document.getElementById('navBrowser').innerHTML=`<img src="${url}">`;cfg.ui.navBrowser=url;saveStorage()})}
+function pickNavPhone(){pick(url=>{document.getElementById('navPhone').innerHTML=`<img src="${url}">`;cfg.ui.navPhone=url;saveStorage()})}
+function pickApp1(){pick(url=>{document.getElementById('app1').innerHTML=`<img src="${url}">`;cfg.ui.app1=url;saveStorage()})}
+function pickApp2(){pick(url=>{document.getElementById('app2').innerHTML=`<img src="${url}">`;cfg.ui.app2=url;saveStorage()})}
+function pickApp3(){pick(url=>{document.getElementById('app3').innerHTML=`<img src="${url}">`;cfg.ui.app3=url;saveStorage()})}
+function pickApp4(){pick(url=>{document.getElementById('app4').innerHTML=`<img src="${url}">`;cfg.ui.app4=url;saveStorage()})}
+function pickSideSetting(){pick(url=>{document.getElementById('sideSetting').innerHTML=`<img src="${url}">`;cfg.ui.sideSetting=url;saveStorage()})}
+function pickSideBeautify(){pick(url=>{document.getElementById('sideBeautify').innerHTML=`<img src="${url}">`;cfg.ui.sideBeautify=url;saveStorage()})}
+
+function pickFloatIcon(){pick(url=>{cfg.ui.floatIcon=url;renderFloatIcon();saveStorage()})}
+function pickFloatIconByUrl(){let url=prompt("链接");if(url){cfg.ui.floatIcon=url;renderFloatIcon();saveStorage()}}
+function resetFloatIcon(){cfg.ui.floatIcon="";renderFloatIcon();saveStorage()}
+function renderFloatIcon(){
+    let e=document.getElementById("floatBall");
+    cfg.ui.floatIcon?e.innerHTML=`<img src="${cfg.ui.floatIcon}">`:e.innerHTML="⚙️"
+}
+
+function resetAllIcons(){
+    document.getElementById('navMsg').innerHTML='✉️';
+    document.getElementById('navBrowser').innerHTML='🌐';
+    document.getElementById('navPhone').innerHTML='📞';
+    document.getElementById('app1').innerHTML='💬';
+    document.getElementById('app2').innerHTML='📰';
+    document.getElementById('app3').innerHTML='🛒';
+    document.getElementById('app4').innerHTML='🎵';
+    document.getElementById('sideSetting').innerHTML='⚙️';
+    document.getElementById('sideBeautify').innerHTML='🎨';
+    cfg.ui.navMsg=cfg.ui.navBrowser=cfg.ui.navPhone=cfg.ui.app1=cfg.ui.app2=cfg.ui.app3=cfg.ui.app4="";
+    cfg.ui.sideSetting=cfg.ui.sideBeautify="";saveStorage()
+}
+
+function openBeautify(){document.getElementById('beautifyModal').style.display='flex'}
+function closeBeautify(){document.getElementById('beautifyModal').style.display='none'}
+
+function applyFont(){
+    let f=document.getElementById('setFont').value;
+    if(!f)return;
+    document.querySelectorAll('*').forEach(i=>{
+        i.style.fontFamily=f+' !important';
+    });
+    cfg.ui.font=f;
+    saveStorage();
+}
+
+function applyColor(c){
+    document.querySelectorAll('*').forEach(i=>{
+        i.style.color=c;
+    });
+    cfg.ui.color=c;
+    saveStorage();
+}
+
+function applyDivider(c){
+    document.getElementById('dividerLine').style.background=c;
+    cfg.ui.divider=c;
+    saveStorage();
+}
+
+async function fetchModelsReal(){
+    let b=document.getElementById('apiBase').value,k=document.getElementById('apiKey').value,t=document.getElementById('modelTip');
+    if(!b){t.innerText='请填地址';return}t.innerText='拉取中...';
+    try{
+        let h={};if(k)h.Authorization=`Bearer ${k}`;
+        let r=await fetch(`${b}/models`,{headers:h});
+        let j=await r.json();let m=(j.data||[]).map(i=>i.id);
+        document.getElementById('modelSelect').innerHTML=m.map(i=>`<option value="${i}">${i}</option>`).join('');
+        t.innerText=`成功：${m.length}个模型`
+    }catch{e=>{t.innerText='拉取失败'}}
+}
+function savePreset(){
+    let i=document.getElementById('presetSelect').value-1,p=cfg.presets[i];
+    p.name=document.getElementById('presetName').value;
+    p.base=document.getElementById('apiBase').value;
+    p.key=document.getElementById('apiKey').value;
+    p.model=document.getElementById('modelSelect').value;
+    p.temp=+document.getElementById('tempSlider').value;
+    saveStorage();alert('已保存')
+}
+function loadPreset(n){
+    let p=cfg.presets[n-1];
+    document.getElementById('presetName').value=p.name;
+    document.getElementById('apiBase').value=p.base;
+    document.getElementById('apiKey').value=p.key;
+    document.getElementById('modelSelect').value=p.model;
+    document.getElementById('tempSlider').value=p.temp;
+    document.getElementById('tempShow').innerText=p.temp;
+}
+function usePreset(n){document.getElementById('presetSelect').value=n;loadPreset(n);toggleFloatMenu()}
+
+function toggleFloat(){cfg.float=!cfg.float;document.getElementById('floatBall').style.display=cfg.float?'flex':'none';saveStorage()}
+function toggleFloatMenu(){let m=document.getElementById('floatMenu');m.style.display=m.style.display=='block'?'none':'block'}
+
+function exportConfig(){let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(cfg)],{type:'application/json'}));a.download='config.json';a.click()}
+function importConfig(){document.getElementById('fileImport').onchange=e=>{let r=new FileReader();r.onload=d=>{cfg=JSON.parse(d.target.result);saveStorage();alert('导入成功，刷新');location.reload()};r.readAsText(e.target.files[0])};document.getElementById('fileImport').click()}
+
+function saveNickSign(){cfg.nick=document.getElementById('nickName').value;cfg.sign=document.getElementById('signTxt').value;saveStorage()}
+
+function loadAllConfig(){
+    loadStorage();
+    cfg.ui.bg&&(document.body.style.background=`url(${cfg.ui.bg}) center/cover fixed no-repeat`);
+    cfg.ui.avatar&&(document.getElementById('avatarImg').src=cfg.ui.avatar);
+    cfg.ui.banner&&(document.getElementById('bannerImg').src=cfg.ui.banner);
+    cfg.ui.small1&&(document.getElementById('small1').src=cfg.ui.small1);
+    cfg.ui.small2&&(document.getElementById('small2').src=cfg.ui.small2);
+    cfg.ui.profile&&(document.getElementById('profileBg').style.background=`url(${cfg.ui.profile}) center/cover`);
+    cfg.ui.bottomNav&&(document.getElementById('bottomNavBg').style.background=`url(${cfg.ui.bottomNav}) center/cover`);
+    
+    cfg.ui.font&&document.querySelectorAll('*').forEach(e=>{
+        e.style.fontFamily=cfg.ui.font+' !important';
+    });
+    
+    cfg.ui.color&&document.querySelectorAll('*').forEach(e=>{
+        e.style.color=cfg.ui.color;
+    });
+    
+    cfg.ui.divider&&(document.getElementById('dividerLine').style.background=cfg.ui.divider);
+    document.getElementById('nickName').value=cfg.nick;
+    document.getElementById('signTxt').value=cfg.sign;
+    renderFloatIcon();
+
+    cfg.ui.navMsg&&(document.getElementById('navMsg').innerHTML=`<img src="${cfg.ui.navMsg}">`);
+    cfg.ui.navBrowser&&(document.getElementById('navBrowser').innerHTML=`<img src="${cfg.ui.navBrowser}">`);
+    cfg.ui.navPhone&&(document.getElementById('navPhone').innerHTML=`<img src="${cfg.ui.navPhone}">`);
+    cfg.ui.app1&&(document.getElementById('app1').innerHTML=`<img src="${cfg.ui.app1}">`);
+    cfg.ui.app2&&(document.getElementById('app2').innerHTML=`<img src="${cfg.ui.app2}">`);
+    cfg.ui.app3&&(document.getElementById('app3').innerHTML=`<img src="${cfg.ui.app3}">`);
+    cfg.ui.app4&&(document.getElementById('app4').innerHTML=`<img src="${cfg.ui.app4}">`);
+    cfg.ui.sideSetting&&(document.getElementById('sideSetting').innerHTML=`<img src="${cfg.ui.sideSetting}">`);
+    cfg.ui.sideBeautify&&(document.getElementById('sideBeautify').innerHTML=`<img src="${cfg.ui.sideBeautify}">`);
+    
+    cfg.float||(document.getElementById('floatBall').style.display='none');
+    createSnow();createPetals();saveStorage()
+}
+
+document.getElementById('sideSetting').onclick=openAppSettingPage;
+document.getElementById('sideBeautify').onclick=openBeautify;
+document.getElementById('floatBall').onclick=toggleFloatMenu;
+document.getElementById('nickName').oninput=saveNickSign;
+document.getElementById('signTxt').oninput=saveNickSign;
+window.onload=loadAllConfig;
+</script>
+</body>
+</html>
